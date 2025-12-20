@@ -1,3 +1,6 @@
+uint8_t serial1_rxbuffer[8192]; 
+
+
 #include <U8g2lib.h>
 #include <U8x8lib.h>
 #include <EEPROM.h>
@@ -32,7 +35,6 @@ U8G2_SSD1306_128X32_UNIVISION_F_2ND_HW_I2C u8g2r(U8G2_R0);
 NMEAGPS  gps;
 gps_fix  fix;
 SFE_UBLOX_GNSS myGNSS;
-
 #define REASON_NONE -1
 #define REASON_IGNITION 0
 #define REASON_TAILGATEDOWN 1
@@ -75,61 +77,61 @@ long timeInvalid = 0;
 long lastGPSComm = 0;
 byte GPSSats = 0;
 void setup() {
-  //long start = millis();
+  long start = millis();
   pinMode(LATCH_PIN, OUTPUT);
   digitalWrite(LATCH_PIN, true); //latch myself on
   pinMode(13,OUTPUT);
   digitalWrite(13, true);
-  pinMode(OUTPUT0,OUTPUT);
-  pinMode(OUTPUT1,OUTPUT);
-  pinMode(OUTPUT2,OUTPUT);
-  pinMode(OUTPUT3,OUTPUT);
+  // pinMode(OUTPUT0,OUTPUT);
+  // pinMode(OUTPUT1,OUTPUT);
+  // pinMode(OUTPUT2,OUTPUT);
+  // pinMode(OUTPUT3,OUTPUT);
   //pinMode(BTATPIN, OUTPUT);
   //digitalWrite(BTATPIN, SETUP);
-  digitalWrite(OUTPUT0, 0);
-  digitalWrite(OUTPUT1, 0);
-  digitalWrite(OUTPUT2, 0);
-  digitalWrite(OUTPUT3, 0);
-  pinMode(IG_INPUT,INPUT);
-  pinMode(ENCODER_PUSH,INPUT_PULLUP);
-  pinMode(ILL_INPUT,INPUT);
-  pinMode(BED_INPUT,INPUT);
-  pinMode(SWITCH_A,INPUT);
-  pinMode(SWITCH_B,INPUT);
-  pinMode(BED_SWITCH,INPUT_PULLDOWN);
-  pinMode(VOLT_INPUT,INPUT);
-  delay(10);
-  loadVariables();
-  Serial.begin(115200);
-  for(int i = 0; i < NUMBER_OUTPUTS; i++)
-  {
-    outs[i] = 0;
-  }
-  for(int i = 0; i < numGraphPix; i++)
-  {
-    voltGraph[i] = 64;
-  }
-  if(digitalRead(SWITCH_A))
-  {
-    onReason = REASON_SWITCHA;
-  }
-  else if(digitalRead(SWITCH_B))
-  {
-    onReason = REASON_SWITCHB;
-  }
-  else if(digitalRead(BED_INPUT))
-  {
-    onReason = REASON_TAILGATEDOWN;
-    return;//dont init if the gate went down
-  }
-  else if(digitalRead(BED_SWITCH))
-  {
-    onReason = REASON_TAILGATESW;
-    tailgateToggle = true;
-    bedSwitch = true;
-  }
+  // digitalWrite(OUTPUT0, 0);
+  // digitalWrite(OUTPUT1, 0);
+  // digitalWrite(OUTPUT2, 0);
+  // digitalWrite(OUTPUT3, 0);
+  // pinMode(IG_INPUT,INPUT);
+  // pinMode(ENCODER_PUSH,INPUT_PULLUP);
+  // pinMode(ILL_INPUT,INPUT);
+  // pinMode(BED_INPUT,INPUT);
+  // pinMode(SWITCH_A,INPUT);
+  // pinMode(SWITCH_B,INPUT);
+  // pinMode(BED_SWITCH,INPUT_PULLDOWN);
+  // pinMode(VOLT_INPUT,INPUT);
+  // delay(10);
+  // loadVariables();
+  Serial.begin(250000);
+  // for(int i = 0; i < NUMBER_OUTPUTS; i++)
+  // {
+  //   outs[i] = 0;
+  // }
+  // for(int i = 0; i < numGraphPix; i++)
+  // {
+  //   voltGraph[i] = 64;
+  // }
+  // if(digitalRead(SWITCH_A))
+  // {
+  //   onReason = REASON_SWITCHA;
+  // }
+  // else if(digitalRead(SWITCH_B))
+  // {
+  //   onReason = REASON_SWITCHB;
+  // }
+  // else if(digitalRead(BED_INPUT))
+  // {
+  //   onReason = REASON_TAILGATEDOWN;
+  //   return;//dont init if the gate went down
+  // }
+  // else if(digitalRead(BED_SWITCH))
+  // {
+  //   onReason = REASON_TAILGATESW;
+  //   tailgateToggle = true;
+  //   bedSwitch = true;
+  // }
   init();
-  //Serial.println(millis()-start);
+  Serial.println(millis()-start);
 }
 void init()
 {
@@ -147,9 +149,10 @@ void init()
   }
   else
   {
-    Serial5.begin(250000);
+    Serial1.addMemoryForRead(serial1_rxbuffer, sizeof(serial1_rxbuffer));
+    Serial1.begin(250000);
     myGNSS.disableNMEAMessage(UBX_NMEA_GLL, COM_PORT_UART1);
-    myGNSS.disableNMEAMessage(UBX_NMEA_RMC, COM_PORT_UART1);
+    myGNSS.enableNMEAMessage(UBX_NMEA_RMC, COM_PORT_UART1);
     myGNSS.enableNMEAMessage(UBX_NMEA_GSA, COM_PORT_UART1);
     myGNSS.enableNMEAMessage(UBX_NMEA_GSV, COM_PORT_UART1);
     myGNSS.enableNMEAMessage(UBX_NMEA_GGA, COM_PORT_UART1);
@@ -180,7 +183,7 @@ int state = 0;
 String str;
 bool next = true;
 long lastNext = 1000;
-int time = 500;
+// int time = 500;
 int timer = -1;
 void loop() 
 {
@@ -188,7 +191,7 @@ void loop()
   {
     lastFrame = millis();
     //digitalWrite(13, true);
-    if(volts<6 && !bedDown && leftMode!=-1 && !ill)
+    if(false && volts<6 && !bedDown && leftMode!=-1 && !ill)
     {
       if(leftMode!=-2)
       {
@@ -203,15 +206,15 @@ void loop()
     }
     if(inited)
     {
-      displayLogic();
+      // displayLogic();
       render();
     }
     else if(outs[0]==255 && !inited && onReason==REASON_TAILGATEDOWN)//init when the bed lights are completly on
     {
       init();
     }
-    inputLogic();
-    outputsLogic();
+    // inputLogic();
+    // outputsLogic();
     //digitalWrite(13, false);
     //Serial.print("time:\t");
     //Serial.println(millis()-lastFrame);

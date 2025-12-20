@@ -70,57 +70,63 @@ float putAvgHeading(float headingin)
 bool GPSDEBUG = 0;
 void GPSLogic()
 {
-//  while(Serial5.available()>0)
-//  {
-//    Serial.write(Serial5.read());
-//  }
-  //return;
-  if(gps.available(Serial5)) 
+  if(Serial1.available() > 4096)
   {
-    lastGPSComm = millis();
-    //Serial.println("----------------------read---------------------");
-    fix = gps.read();
-    if(fix.valid.satellites)
-    {
-      if(GPSSats>fix.satellites)
-      {
-        GPSSats--;
-      }
-      if(GPSSats<fix.satellites)
-      {
-        GPSSats++;
-      }
-//      GPSSats = fix.satellites;
-//      Serial.println(fix.satellites);
-    }
-    if(fix.valid.speed)
-    {
-//      GPSDEBUG = !GPSDEBUG;
-//      digitalWrite(13, GPSDEBUG);
-      speedMPH = putAvgMPH(fix.speed_mph());
-      timeInvalid = -1;
-      //Serial.println(speedMPH);
-    }
-    else
-    {
-      if(timeInvalid==-1)//if we have an invalid time for more than .5 seconds start putting 0s.
-      {
-        timeInvalid = millis();
-      }
-      if(millis()-timeInvalid>500)
-      {
-        speedMPH = putAvgMPH(0);
-      }
-      //speedMPH = -1;
-    }
-    if(fix.valid.heading)
-    {
-      heading = putAvgHeading(fix.heading());
-      //Serial.println(heading);
-    }
+    Serial.println("Serial filling");
   }
-  else
-  {
-    //Serial.println("no read");
+  while (Serial1.available() > 0) {
+    char c = Serial1.read();
+    if (gps.handle( c ) == NMEAGPS::DECODE_COMPLETED) {
+      lastGPSComm = millis();
+      // Serial.println("----------------------read---------------------");
+      // uint16_t ok = gps.statistics.ok;      // Successfully parsed sentences
+      // uint16_t chars = gps.statistics.chars; // Total characters processed
+      // uint16_t crc_errors = gps.statistics.errors; // CRC/checksum failures
+      
+      // // You can calculate failed sentences
+      // uint16_t failed = crc_errors; // Plus any other error counters
+      
+      // Serial.print("Good sentences: ");
+      // Serial.println(ok);
+      // Serial.print("CRC errors: ");
+      // Serial.println(crc_errors);
+      fix = gps.read();
+      if(fix.valid.satellites)
+      {
+        if(GPSSats>fix.satellites)
+        {
+          GPSSats--;
+        }
+        if(GPSSats<fix.satellites)
+        {
+          GPSSats++;
+        }
+      //  GPSSats = fix.satellites;
+      //  Serial.println(fix.satellites);
+      }
+      if(fix.valid.speed)
+      {
+        // Serial.println("valid speed");
+        speedMPH = putAvgMPH(fix.speed_mph());
+        timeInvalid = -1;
+      }
+      else
+      {
+        if(timeInvalid==-1)//if we have an invalid time for more than .5 seconds start putting 0s.
+        {
+          timeInvalid = millis();
+        }
+        if(millis()-timeInvalid>500)
+        {
+          speedMPH = putAvgMPH(0);
+        }
+        //speedMPH = -1;
+      }
+      if(fix.valid.heading)
+      {
+        heading = putAvgHeading(fix.heading());
+        // Serial.println(heading);
+      }
+    }
   }
 }
